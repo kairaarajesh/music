@@ -1,0 +1,197 @@
+.globe {
+  position: relative;
+  width: 440px;
+  height: 440px;
+  display: grid;
+  place-items: center;
+}
+
+/* === Halo glow === */
+.globe__halo {
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.35) 0%, rgba(99, 102, 241, 0.15) 45%, transparent 70%);
+  filter: blur(30px);
+  animation: halo-pulse 4s ease-in-out infinite;
+}
+
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+/* === Earth sphere === */
+.globe__sphere {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(96, 165, 250, 0.9), rgba(37, 99, 235, 0.7) 40%, rgba(30, 58, 138, 0.9) 80%),
+    linear-gradient(135deg, #1e3a8a, #1e40af);
+  box-shadow:
+    inset -20px -20px 60px rgba(0, 0, 0, 0.5),
+    inset 20px 20px 40px rgba(96, 165, 250, 0.3),
+    0 0 80px rgba(59, 130, 246, 0.4);
+  overflow: hidden;
+  z-index: 3;
+}
+
+/* Latitude/longitude grid on the globe */
+.globe__sphere-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0, transparent 18px, rgba(147, 197, 253, 0.18) 18px, rgba(147, 197, 253, 0.18) 19px),
+    repeating-linear-gradient(90deg, transparent 0, transparent 18px, rgba(147, 197, 253, 0.18) 18px, rgba(147, 197, 253, 0.18) 19px);
+  animation: globe-rotate 20s linear infinite;
+}
+
+@keyframes globe-rotate {
+  0% { background-position: 0 0; }
+  100% { background-position: 200px 0; }
+}
+
+/* Light shine */
+.globe__sphere-shine {
+  position: absolute;
+  top: 10%;
+  left: 15%;
+  width: 50%;
+  height: 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 60%);
+  filter: blur(8px);
+}
+
+/* === Orbit rings === */
+.globe__ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px dashed rgba(139, 92, 246, 0.25);
+}
+
+.globe__ring--outer {
+  width: 360px;
+  height: 360px;
+  animation: ring-rotate 24s linear infinite;
+}
+
+.globe__ring--inner {
+  width: 280px;
+  height: 280px;
+  border-color: rgba(59, 130, 246, 0.2);
+  border-style: solid;
+  animation: ring-rotate-reverse 18s linear infinite;
+}
+
+@keyframes ring-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ring-rotate-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+/* === Orbiting icons === */
+.globe__orbit-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transform: rotate(var(--angle)) translate(180px) rotate(calc(-1 * var(--angle)));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  font-size: 0;
+}
+
+/* Each icon gets its brand color */
+.globe__orbit-icon--music {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+.globe__orbit-icon--podcast {
+  background: linear-gradient(135deg, #ec4899, #f43f5e);
+  box-shadow: 0 0 24px rgba(236, 72, 153, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+.globe__orbit-icon--news {
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  box-shadow: 0 0 24px rgba(245, 158, 11, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+.globe__orbit-icon--match {
+  background: linear-gradient(135deg, #10b981, #14b8a6);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* === Center play button === */
+.globe__play {
+  position: absolute;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1e3a8a;
+  border: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.3);
+  transition: transform 0.2s;
+}
+.globe__play:hover {
+  transform: scale(1.1);
+}
+
+/* === Floating particles === */
+.globe__particle {
+  position: absolute;
+  border-radius: 50%;
+  background: #60a5fa;
+  box-shadow: 0 0 8px #60a5fa;
+}
+.globe__particle--1 {
+  width: 6px; height: 6px;
+  top: 15%; left: 20%;
+  animation: float-up 6s ease-in-out infinite;
+}
+.globe__particle--2 {
+  width: 4px; height: 4px;
+  top: 70%; right: 15%;
+  background: #a78bfa;
+  box-shadow: 0 0 8px #a78bfa;
+  animation: float-up 7s ease-in-out infinite 1s;
+}
+.globe__particle--3 {
+  width: 5px; height: 5px;
+  bottom: 20%; left: 30%;
+  background: #f472b6;
+  box-shadow: 0 0 8px #f472b6;
+  animation: float-up 5s ease-in-out infinite 2s;
+}
+
+@keyframes float-up {
+  0%, 100% { transform: translateY(0); opacity: 0.4; }
+  50% { transform: translateY(-30px); opacity: 1; }
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .globe { width: 320px; height: 320px; }
+  .globe__sphere { width: 160px; height: 160px; }
+  .globe__ring--outer { width: 280px; height: 280px; }
+  .globe__ring--inner { width: 220px; height: 220px; }
+  .globe__orbit-icon {
+    transform: rotate(var(--angle)) translate(140px) rotate(calc(-1 * var(--angle)));
+  }
+  .globe__halo { width: 300px; height: 300px; }
+}

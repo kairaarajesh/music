@@ -1,0 +1,297 @@
+/* ========================================
+   Featured Tracks (API data section)
+   ======================================== */
+.explore__featured {
+  margin-top: 64px;
+  padding-top: 48px;
+  border-top: 1px solid rgba(139, 92, 246, 0.12);
+}
+
+.explore__featured-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.explore__featured-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #fff, #a78bfa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.explore__featured-subtitle {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-top: 4px;
+}
+
+.explore__featured-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.5);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s;
+  white-space: nowrap;
+}
+
+.explore__featured-link:hover {
+  color: #8b5cf6;
+}
+
+/* Featured grid */
+.explore__featured-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+/* Single featured track card */
+.featured-track {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.featured-track:hover {
+  transform: translateY(-4px);
+  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.06);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+}
+
+.featured-track__image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #0f0f25;
+}
+
+.featured-track__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+
+.featured-track:hover .featured-track__image img {
+  transform: scale(1.08);
+}
+
+.featured-track__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, 0.5) 100%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.featured-track:hover .featured-track__overlay {
+  opacity: 1;
+}
+
+/* Play button (appears on hover) */
+.featured-track__play {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.25s;
+  box-shadow: 0 8px 20px rgba(139, 92, 246, 0.5);
+}
+
+.featured-track:hover .featured-track__play {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Duration badge */
+.featured-track__duration {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  backdrop-filter: blur(4px);
+}
+
+/* Track text info */
+.featured-track__body {
+  padding: 14px 16px 16px;
+}
+
+.featured-track__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.featured-track__artist {
+  font-size: 13px;
+  color: #a78bfa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+}
+
+.featured-track__album {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Skeleton loading ── */
+.featured-skeleton {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.featured-skeleton__img {
+  width: 100%;
+  aspect-ratio: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(139, 92, 246, 0.08) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease infinite;
+}
+
+.featured-skeleton__line {
+  height: 14px;
+  margin: 14px 16px 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease infinite;
+}
+
+.featured-skeleton__line--short {
+  width: 60%;
+  margin-bottom: 16px;
+}
+
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── Error state ── */
+.explore__featured-error {
+  text-align: center;
+  padding: 48px 24px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.explore__featured-error svg {
+  margin-bottom: 12px;
+  color: rgba(139, 92, 246, 0.5);
+}
+
+.explore__featured-error p {
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.explore__retry {
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.explore__retry:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(139, 92, 246, 0.4);
+}
+
+/* ── Empty state ── */
+.explore__featured-empty {
+  text-align: center;
+  padding: 48px 24px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.explore__featured-empty svg {
+  margin-bottom: 12px;
+  color: rgba(139, 92, 246, 0.4);
+}
+
+.explore__featured-empty p {
+  font-size: 14px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 980px) {
+  .explore__featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .explore__featured-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .featured-track__body {
+    padding: 10px 12px 12px;
+  }
+  .featured-track__title {
+    font-size: 13px;
+  }
+  .featured-track__artist {
+    font-size: 12px;
+  }
+  .featured-track__album {
+    font-size: 11px;
+  }
+}
