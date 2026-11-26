@@ -6,11 +6,8 @@ import './Hero.css';
 const Hero = ({ onNavigate }) => {
   return (
     <section className="hero">
-      {/* Background glow */}
       <div className="hero__bg-glow" />
-
       <div className="hero__inner">
-        {/* Left: copy */}
         <div className="hero__content">
           <span className="hero__eyebrow">
             <span className="hero__eyebrow-dot" />

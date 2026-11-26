@@ -1,0 +1,351 @@
+/* ===== Music Player Bar ===== */
+.mp {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  background: rgba(10, 10, 24, 0.97);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid rgba(139, 92, 246, 0.2);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 20px;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* Hidden YouTube container */
+.mp__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  left: -9999px;
+  top: -9999px;
+}
+
+/* ============================================
+   LEFT: Track info
+============================================ */
+.mp__left {
+  flex: 0 0 280px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.mp__cover {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #14142b;
+}
+
+.mp__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Animated bars on cover when playing */
+.mp__cover-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding-bottom: 8px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.mp__cover-bars span {
+  width: 3px;
+  background: #8b5cf6;
+  border-radius: 2px;
+  animation: mp-bar-bounce 0.8s ease infinite;
+}
+
+.mp__cover-bars span:nth-child(1) { height: 10px; }
+.mp__cover-bars span:nth-child(2) { height: 16px; animation-delay: 0.15s; }
+.mp__cover-bars span:nth-child(3) { height: 12px; animation-delay: 0.3s; }
+.mp__cover-bars span:nth-child(4) { height: 18px; animation-delay: 0.45s; }
+
+@keyframes mp-bar-bounce {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+
+.mp__info {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mp__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+}
+
+.mp__artist {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================
+   CENTER: Controls + Progress bar
+============================================ */
+.mp__center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.mp__controls {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.mp__btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mp__btn:hover {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.15);
+}
+
+.mp__btn--play {
+  width: 44px;
+  height: 44px;
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
+}
+
+.mp__btn--play:hover {
+  transform: scale(1.08);
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.55);
+}
+
+.mp__btn--play:active {
+  transform: scale(0.96);
+}
+
+/* Progress bar row */
+.mp__progress-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mp__time {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp__progress {
+  flex: 1;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+  transition: height 0.15s;
+}
+
+.mp__progress:hover {
+  height: 7px;
+}
+
+.mp__progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #6366f1);
+  border-radius: 999px;
+  position: relative;
+  transition: width 0.1s linear;
+}
+
+.mp__progress-handle {
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mp__progress:hover .mp__progress-handle {
+  opacity: 1;
+}
+
+/* ============================================
+   RIGHT: Volume controls
+============================================ */
+.mp__right {
+  flex: 0 0 220px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.mp__btn--vol {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mp__btn--vol:hover {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+/* Volume slider */
+.mp__volume {
+  width: 90px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+  transition: height 0.15s;
+}
+
+.mp__volume:hover {
+  height: 7px;
+}
+
+.mp__volume-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #6366f1);
+  border-radius: 999px;
+  position: relative;
+  transition: width 0.15s;
+}
+
+.mp__volume-handle {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mp__volume:hover .mp__volume-handle {
+  opacity: 1;
+}
+
+/* ============================================
+   Responsive
+============================================ */
+@media (max-width: 1024px) {
+  .mp__left {
+    flex: 0 0 220px;
+  }
+  .mp__right {
+    flex: 0 0 180px;
+  }
+}
+
+@media (max-width: 768px) {
+  .mp {
+    height: 70px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .mp__left {
+    flex: 0 0 auto;
+  }
+  .mp__info {
+    display: none;
+  }
+  .mp__cover {
+    width: 44px;
+    height: 44px;
+  }
+  .mp__center {
+    flex: 1;
+  }
+  .mp__controls {
+    gap: 12px;
+  }
+  .mp__btn--play {
+    width: 38px;
+    height: 38px;
+  }
+  .mp__right {
+    display: none;
+  }
+  .mp__progress-row {
+    gap: 6px;
+  }
+  .mp__time {
+    font-size: 10px;
+    min-width: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mp {
+    padding: 0 8px;
+  }
+  .mp__cover {
+    width: 40px;
+    height: 40px;
+  }
+  .mp__controls {
+    gap: 8px;
+  }
+}

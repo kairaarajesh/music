@@ -1,197 +1,440 @@
+/* ═══════════════════════════════════════════════════════
+   Globe Visual — Space + Heartbeat + Earth
+═══════════════════════════════════════════════════════ */
 .globe {
   position: relative;
-  width: 440px;
-  height: 440px;
+  width: 480px;
+  height: 480px;
   display: grid;
   place-items: center;
 }
 
-/* === Halo glow === */
-.globe__halo {
-  position: absolute;
-  width: 380px;
-  height: 380px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.35) 0%, rgba(99, 102, 241, 0.15) 45%, transparent 70%);
-  filter: blur(30px);
-  animation: halo-pulse 4s ease-in-out infinite;
-}
-
-@keyframes halo-pulse {
-  0%, 100% { opacity: 0.7; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-
-/* === Earth sphere === */
-.globe__sphere {
-  position: relative;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 30%, rgba(96, 165, 250, 0.9), rgba(37, 99, 235, 0.7) 40%, rgba(30, 58, 138, 0.9) 80%),
-    linear-gradient(135deg, #1e3a8a, #1e40af);
-  box-shadow:
-    inset -20px -20px 60px rgba(0, 0, 0, 0.5),
-    inset 20px 20px 40px rgba(96, 165, 250, 0.3),
-    0 0 80px rgba(59, 130, 246, 0.4);
-  overflow: hidden;
-  z-index: 3;
-}
-
-/* Latitude/longitude grid on the globe */
-.globe__sphere-grid {
+/* ═══════════════════════════════════════════════════════
+   Starry background
+═══════════════════════════════════════════════════════ */
+.globe__stars {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0, transparent 18px, rgba(147, 197, 253, 0.18) 18px, rgba(147, 197, 253, 0.18) 19px),
-    repeating-linear-gradient(90deg, transparent 0, transparent 18px, rgba(147, 197, 253, 0.18) 18px, rgba(147, 197, 253, 0.18) 19px);
-  animation: globe-rotate 20s linear infinite;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-@keyframes globe-rotate {
-  0% { background-position: 0 0; }
-  100% { background-position: 200px 0; }
-}
-
-/* Light shine */
-.globe__sphere-shine {
+.globe__star {
   position: absolute;
-  top: 10%;
-  left: 15%;
-  width: 50%;
-  height: 50%;
+  width: 2px;
+  height: 2px;
+  background: #fff;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.35), transparent 60%);
-  filter: blur(8px);
+  opacity: 0;
+  animation: star-twinkle 3s ease-in-out infinite;
 }
 
-/* === Orbit rings === */
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.5); }
+  50% { opacity: 0.8; transform: scale(1); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Heartbeat ECG line — animated pulse across background
+═══════════════════════════════════════════════════════ */
+.globe__heartbeat {
+  position: absolute;
+  bottom: 15%;
+  left: 0;
+  width: 100%;
+  height: 80px;
+  opacity: 0.4;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.globe__heartbeat-path {
+  stroke-dasharray: 800;
+  stroke-dashoffset: 800;
+  animation: heartbeat-draw 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 4px rgba(139, 92, 246, 0.6));
+}
+
+@keyframes heartbeat-draw {
+  0% { stroke-dashoffset: 800; }
+  50% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -800; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Halo glow behind globe
+═══════════════════════════════════════════════════════ */
+.globe__halo {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.4) 0%,
+    rgba(99, 102, 241, 0.2) 40%,
+    rgba(139, 92, 246, 0.1) 60%,
+    transparent 70%
+  );
+  filter: blur(40px);
+  animation: halo-pulse 4s ease-in-out infinite;
+  z-index: 1;
+}
+
+@keyframes halo-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Orbit rings
+═══════════════════════════════════════════════════════ */
 .globe__ring {
   position: absolute;
   border-radius: 50%;
-  border: 1px dashed rgba(139, 92, 246, 0.25);
 }
 
 .globe__ring--outer {
-  width: 360px;
-  height: 360px;
+  width: 380px;
+  height: 380px;
+  border: 1px dashed rgba(139, 92, 246, 0.3);
   animation: ring-rotate 24s linear infinite;
+  z-index: 4;
 }
 
 .globe__ring--inner {
-  width: 280px;
-  height: 280px;
-  border-color: rgba(59, 130, 246, 0.2);
-  border-style: solid;
+  width: 300px;
+  height: 300px;
+  border: 1px solid rgba(59, 130, 246, 0.15);
   animation: ring-rotate-reverse 18s linear infinite;
+  z-index: 2;
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.1) inset;
 }
 
 @keyframes ring-rotate {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
 @keyframes ring-rotate-reverse {
   from { transform: rotate(360deg); }
   to { transform: rotate(0deg); }
 }
 
-/* === Orbiting icons === */
+/* ═══════════════════════════════════════════════════════
+   Orbiting icons — positioned on outer ring
+═══════════════════════════════════════════════════════ */
 .globe__orbit-icon {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 48px;
-  height: 48px;
-  margin: -24px;
+  width: 52px;
+  height: 52px;
+  margin: -26px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: #fff;
-  transform: rotate(var(--angle)) translate(180px) rotate(calc(-1 * var(--angle)));
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  transform: rotate(var(--angle)) translate(190px) rotate(calc(-1 * var(--angle)));
   font-size: 0;
+  z-index: 5;
 }
 
-/* Each icon gets its brand color */
+/* Music icon — PINK (matching image) */
 .globe__orbit-icon--music {
-  background: linear-gradient(135deg, #8b5cf6, #6366f1);
-  box-shadow: 0 0 24px rgba(139, 92, 246, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
-}
-.globe__orbit-icon--podcast {
   background: linear-gradient(135deg, #ec4899, #f43f5e);
-  box-shadow: 0 0 24px rgba(236, 72, 153, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
-}
-.globe__orbit-icon--news {
-  background: linear-gradient(135deg, #f59e0b, #f97316);
-  box-shadow: 0 0 24px rgba(245, 158, 11, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
-}
-.globe__orbit-icon--match {
-  background: linear-gradient(135deg, #10b981, #14b8a6);
-  box-shadow: 0 0 24px rgba(16, 185, 129, 0.6), 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 20px rgba(236, 72, 153, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
-/* === Center play button === */
+/* Podcast icon — PURPLE */
+.globe__orbit-icon--podcast {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  box-shadow: 0 0 20px rgba(139, 92, 246, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* News icon — GREEN */
+.globe__orbit-icon--news {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Matching icon — BLUE */
+.globe__orbit-icon--match {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.6), 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════
+   Earth globe — realistic blue planet
+═══════════════════════════════════════════════════════ */
+.globe__earth {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%,
+      rgba(96, 165, 250, 0.9) 0%,
+      rgba(37, 99, 235, 0.8) 35%,
+      rgba(30, 58, 138, 0.9) 70%,
+      rgba(15, 30, 80, 1) 100%
+    );
+  box-shadow:
+    inset -25px -25px 70px rgba(0, 0, 0, 0.6),
+    inset 25px 25px 50px rgba(96, 165, 250, 0.2),
+    0 0 80px rgba(59, 130, 246, 0.5),
+    0 0 120px rgba(99, 102, 241, 0.2);
+  overflow: hidden;
+  z-index: 3;
+}
+
+/* Continent shapes — abstract green/blue landmasses */
+.globe__earth-continent {
+  position: absolute;
+  border-radius: 40%;
+  background: rgba(34, 139, 34, 0.35);
+  filter: blur(3px);
+}
+
+.globe__earth-continent--1 {
+  width: 70px;
+  height: 50px;
+  top: 25%;
+  left: 15%;
+  transform: rotate(20deg);
+  animation: continent-drift 30s linear infinite;
+}
+
+.globe__earth-continent--2 {
+  width: 50px;
+  height: 70px;
+  top: 45%;
+  right: 20%;
+  transform: rotate(-15deg);
+  animation: continent-drift 35s linear infinite reverse;
+}
+
+.globe__earth-continent--3 {
+  width: 40px;
+  height: 35px;
+  bottom: 20%;
+  left: 35%;
+  transform: rotate(10deg);
+  animation: continent-drift 25s linear infinite;
+}
+
+@keyframes continent-drift {
+  0% { transform: rotate(0deg) translateX(0); }
+  100% { transform: rotate(0deg) translateX(-220px); }
+}
+
+/* Grid lines (latitude/longitude) */
+.globe__earth-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image:
+    repeating-linear-gradient(0deg,
+      transparent 0,
+      transparent 20px,
+      rgba(147, 197, 253, 0.15) 20px,
+      rgba(147, 197, 253, 0.15) 21px
+    ),
+    repeating-linear-gradient(90deg,
+      transparent 0,
+      transparent 20px,
+      rgba(147, 197, 253, 0.15) 20px,
+      rgba(147, 197, 253, 0.15) 21px
+    );
+  animation: globe-rotate 25s linear infinite;
+}
+
+@keyframes globe-rotate {
+  0% { background-position: 0 0; }
+  100% { background-position: 220px 0; }
+}
+
+/* Light shine (sun reflection) */
+.globe__earth-shine {
+  position: absolute;
+  top: 8%;
+  left: 12%;
+  width: 45%;
+  height: 45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.4), transparent 60%);
+  filter: blur(10px);
+}
+
+/* Atmosphere glow ring */
+.globe__earth-atmosphere {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 15px 2px rgba(96, 165, 250, 0.3);
+  border: 1px solid rgba(147, 197, 253, 0.2);
+}
+
+/* ═══════════════════════════════════════════════════════
+   Center play button
+═══════════════════════════════════════════════════════ */
 .globe__play {
   position: absolute;
-  z-index: 5;
-  width: 56px;
-  height: 56px;
+  z-index: 6;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.97);
   color: #1e3a8a;
   border: none;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.5),
+    0 0 25px rgba(255, 255, 255, 0.4);
   transition: transform 0.2s;
 }
+
 .globe__play:hover {
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
 
-/* === Floating particles === */
+.globe__play:active {
+  transform: scale(0.95);
+}
+
+/* Pulsing ring around play button */
+.globe__play-pulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  animation: play-pulse 2s ease-out infinite;
+}
+
+@keyframes play-pulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Floating particles
+═══════════════════════════════════════════════════════ */
 .globe__particle {
   position: absolute;
   border-radius: 50%;
-  background: #60a5fa;
-  box-shadow: 0 0 8px #60a5fa;
+  z-index: 2;
 }
+
 .globe__particle--1 {
   width: 6px; height: 6px;
-  top: 15%; left: 20%;
+  top: 12%; left: 18%;
+  background: #60a5fa;
+  box-shadow: 0 0 10px #60a5fa;
   animation: float-up 6s ease-in-out infinite;
 }
+
 .globe__particle--2 {
   width: 4px; height: 4px;
-  top: 70%; right: 15%;
+  top: 68%; right: 12%;
   background: #a78bfa;
-  box-shadow: 0 0 8px #a78bfa;
+  box-shadow: 0 0 10px #a78bfa;
   animation: float-up 7s ease-in-out infinite 1s;
 }
+
 .globe__particle--3 {
   width: 5px; height: 5px;
-  bottom: 20%; left: 30%;
+  bottom: 18%; left: 28%;
   background: #f472b6;
-  box-shadow: 0 0 8px #f472b6;
+  box-shadow: 0 0 10px #f472b6;
   animation: float-up 5s ease-in-out infinite 2s;
 }
 
-@keyframes float-up {
-  0%, 100% { transform: translateY(0); opacity: 0.4; }
-  50% { transform: translateY(-30px); opacity: 1; }
+.globe__particle--4 {
+  width: 3px; height: 3px;
+  top: 40%; left: 8%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+  animation: float-up 8s ease-in-out infinite 0.5s;
 }
 
-/* Responsive */
-@media (max-width: 640px) {
-  .globe { width: 320px; height: 320px; }
-  .globe__sphere { width: 160px; height: 160px; }
-  .globe__ring--outer { width: 280px; height: 280px; }
-  .globe__ring--inner { width: 220px; height: 220px; }
-  .globe__orbit-icon {
-    transform: rotate(var(--angle)) translate(140px) rotate(calc(-1 * var(--angle)));
+.globe__particle--5 {
+  width: 4px; height: 4px;
+  top: 30%; right: 22%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px #fbbf24;
+  animation: float-up 6s ease-in-out infinite 1.5s;
+}
+
+@keyframes float-up {
+  0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+  50% { transform: translateY(-40px) translateX(10px); opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   Responsive
+═══════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .globe {
+    width: 360px;
+    height: 360px;
   }
-  .globe__halo { width: 300px; height: 300px; }
+  .globe__earth {
+    width: 170px;
+    height: 170px;
+  }
+  .globe__halo {
+    width: 320px;
+    height: 320px;
+  }
+  .globe__ring--outer {
+    width: 300px;
+    height: 300px;
+  }
+  .globe__ring--inner {
+    width: 240px;
+    height: 240px;
+  }
+  .globe__orbit-icon {
+    width: 46px;
+    height: 46px;
+    margin: -23px;
+    transform: rotate(var(--angle)) translate(150px) rotate(calc(-1 * var(--angle)));
+  }
+}
+
+@media (max-width: 480px) {
+  .globe {
+    width: 300px;
+    height: 300px;
+  }
+  .globe__earth {
+    width: 140px;
+    height: 140px;
+  }
+  .globe__halo {
+    width: 260px;
+    height: 260px;
+  }
+  .globe__ring--outer {
+    width: 250px;
+    height: 250px;
+  }
+  .globe__ring--inner {
+    width: 200px;
+    height: 200px;
+  }
+  .globe__orbit-icon {
+    width: 40px;
+    height: 40px;
+    margin: -20px;
+    transform: rotate(var(--angle)) translate(125px) rotate(calc(-1 * var(--angle)));
+  }
+  .globe__play {
+    width: 48px;
+    height: 48px;
+  }
 }
