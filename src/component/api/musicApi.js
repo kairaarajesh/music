@@ -37,3 +37,4 @@ export const getMusic = {
     axiosInstance.get('/music', { params: { q: query } }),
 };
 
+

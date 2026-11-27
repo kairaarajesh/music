@@ -1,13 +1,17 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Icon from '../common/Icons';
 import MusicPlayer from '../music/MusicPlayer';
 import SongPopup from '../music/SongPopup';
+import AudioFX from '../music/AudioFX';
 import { allMusic, getMusic, extractVideoId, formatDuration } from '../api/musicApi';
+import { jamendoMusic } from '../api/jamendoApi';
 import { useYouTubePlayer } from '../../hooks/useYouTubePlayer';
+import { useAudioEngine } from '../../hooks/useAudioEngine';
 import './Music.css';
 
 const GENRES = ['All', 'Indie', 'Pop', 'Hip-Hop', 'Electronic', 'Ambient', 'Rock', 'R&B'];
 const TOP_COUNT = 5;
+const FX_TRACKS_FIRST = true; // true = tracks with FX are shown first
 
 const extractArray = (res) => {
   if (!res) return [];
@@ -20,6 +24,40 @@ const extractArray = (res) => {
   return [];
 };
 
+const AUDIO_FILE = /\.(mp3|m4a|aac|ogg|oga|wav|flac|opus)(\?.*)?$/i;
+
+// Finds a direct audio link in a track, whatever the field is called
+const getAudioUrl = (track) => {
+  if (!track) return null;
+  const candidates = [
+    track.audioUrl, track.audio_url, track.streamUrl, track.stream_url,
+    track.preview_url, track.previewUrl, track.audio, track.mp3, track.file,
+    track.fileUrl, track.file_url,
+  ];
+  const found = candidates.find((u) => typeof u === 'string' && u.startsWith('http'));
+  if (found) return found;
+  // Last chance: the main url is itself an audio file
+  if (typeof track.url === 'string' && AUDIO_FILE.test(track.url)) return track.url;
+  return null;
+};
+
+// Merge two lists, remove duplicates
+const mergeTracks = (own, jam) => {
+  const list = FX_TRACKS_FIRST ? [...jam, ...own] : [...own, ...jam];
+  const seen = new Set();
+  const result = list.filter((t) => {
+    const key = String(t.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (!FX_TRACKS_FIRST) return result;
+  // keep own tracks that have audio files at the front too
+  return result.sort((a, b) => Number(!!getAudioUrl(b)) - Number(!!getAudioUrl(a)));
+};
+
+const settled = (r) => (r.status === 'fulfilled' ? extractArray(r.value) : []);
+
 const Music = () => {
   const [allTracks, setAllTracks] = useState([]);
   const [searchResults, setSearchResults] = useState(null);
@@ -29,137 +67,154 @@ const Music = () => {
   const [activeGenre, setActiveGenre] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAll, setShowAll] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(-1);
+  const [playingTrack, setPlayingTrack] = useState(null);
   const [popupOpen, setPopupOpen] = useState(false);
+  const [fxOpen, setFxOpen] = useState(false);
 
   const searchTimerRef = useRef(null);
-  const displayTracksRef = useRef([]);
+  const queueRef = useRef([]);
+  const nextRef = useRef(null);
 
   const handleSongEnded = useCallback(() => {
-    const list = displayTracksRef.current;
-    if (!list || list.length === 0) return;
-    setCurrentIndex((prev) => {
-      const nextIdx = prev + 1;
-      return nextIdx < list.length ? nextIdx : 0;
-    });
+    if (nextRef.current) nextRef.current();
   }, []);
 
-  // NOTE: No containerRef anymore — hook handles it internally
-  const player = useYouTubePlayer({ onEnded: handleSongEnded });
+  const ytPlayer = useYouTubePlayer({ onEnded: handleSongEnded });
+  const engine = useAudioEngine({ onEnded: handleSongEnded });
 
-  // Fetch all music
+  /* ───────── Load music from BOTH sources ───────── */
   useEffect(() => {
+    let cancelled = false;
     const fetchMusic = async () => {
       setLoading(true);
       setError(null);
-      try {
-        const res = await allMusic.getAll(1, 50);
-        const tracks = extractArray(res);
-        setAllTracks(tracks);
-      } catch (err) {
-        console.error('Failed to load music:', err);
-        setError(err?.message || 'Could not load music.');
-      } finally {
-        setLoading(false);
+      const [own, jam] = await Promise.allSettled([
+        allMusic.getAll(1, 40),
+        jamendoMusic.getAll(25),
+      ]);
+      if (cancelled) return;
+
+      if (own.status === 'rejected') console.error('Own API failed:', own.reason);
+      if (jam.status === 'rejected') console.error('Jamendo failed:', jam.reason);
+
+      if (own.status === 'rejected' && jam.status === 'rejected') {
+        setError(own.reason?.message || 'Could not load music.');
+      } else {
+        setAllTracks(mergeTracks(settled(own), settled(jam)));
       }
+      setLoading(false);
     };
     fetchMusic();
+    return () => { cancelled = true; };
   }, []);
 
-  // Debounced search
+  /* ───────── Debounced search in BOTH sources ───────── */
   useEffect(() => {
-    if (searchTimerRef.current) clearTimeout(searchTimerRef);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     if (!searchQuery.trim()) {
       setSearchResults(null);
       setSearchLoading(false);
-      return;
+      return undefined;
     }
     setSearchLoading(true);
     searchTimerRef.current = setTimeout(async () => {
-      try {
-        const res = await getMusic.search(searchQuery, 50);
-        const tracks = extractArray(res);
-        setSearchResults(tracks);
-      } catch (err) {
-        console.error('Search failed:', err);
-        setSearchResults([]);
-      } finally {
-        setSearchLoading(false);
-      }
+      const [own, jam] = await Promise.allSettled([
+        getMusic.search(searchQuery, 40),
+        jamendoMusic.search(searchQuery, 25),
+      ]);
+      setSearchResults(mergeTracks(settled(own), settled(jam)));
+      setSearchLoading(false);
     }, 500);
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
   }, [searchQuery]);
 
-  const sourceTracks = searchResults !== null ? searchResults : allTracks;
-  const genreFiltered = useMemo(() => {
-    if (!Array.isArray(sourceTracks)) return [];
-    return sourceTracks;
-  }, [sourceTracks]);
-  const displayTracks = Array.isArray(genreFiltered) ? genreFiltered : [];
-
-  useEffect(() => {
-    displayTracksRef.current = displayTracks;
-  }, [displayTracks]);
-
+  const displayTracks = searchResults !== null ? searchResults : allTracks;
   const topSongs = displayTracks.slice(0, TOP_COUNT);
   const remainingSongs = displayTracks.slice(TOP_COUNT);
 
-  // Load video when currentIndex changes
+  const isEngineTrack = !!getAudioUrl(playingTrack);
+  const player = isEngineTrack ? engine : ytPlayer;
+
+  /* ───────── Play the selected track ───────── */
   useEffect(() => {
-    if (currentIndex < 0 || !displayTracks[currentIndex]) return;
-    const track = displayTracks[currentIndex];
-    const videoId = extractVideoId(track.url);
-    if (!videoId) return;
-    player.loadVideo(videoId);
-    allMusic.trackPlay(track.id).catch(() => {});
-  }, [currentIndex]);
+    if (!playingTrack) return;
+    const audioUrl = getAudioUrl(playingTrack);
 
-  // Click a song
-  const handlePlayTrack = (index) => {
-    if (currentIndex === index) {
-      player.togglePlay();
+    if (audioUrl) {
+      if (ytPlayer.isPlaying) ytPlayer.togglePlay(); // stop YouTube
+      engine.load(audioUrl);                          // play with FX
     } else {
-      setCurrentIndex(index);
-      setPopupOpen(true);
+      engine.pause();
+      const videoId = extractVideoId(playingTrack.url);
+      if (videoId) ytPlayer.loadVideo(videoId);
     }
+
+    // count the play only for tracks from your own backend
+    if (!String(playingTrack.id).startsWith('jamendo-')) {
+      try {
+        const p = allMusic.trackPlay(playingTrack.id);
+        if (p && p.catch) p.catch(() => {});
+      } catch (_) {}
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playingTrack]);
+
+  /* ───────── Controls ───────── */
+  const selectTrack = (track) => {
+    queueRef.current = displayTracks;
+    setPlayingTrack(track);
+    setPopupOpen(true);
   };
 
-  const handleNext = () => {
-    if (displayTracks.length === 0) return;
-    setCurrentIndex((prev) => {
-      if (prev < 0) return 0;
-      const next = prev + 1;
-      return next < displayTracks.length ? next : 0;
-    });
+  const handlePlayTrack = (track) => {
+    if (playingTrack && playingTrack.id === track.id) player.togglePlay();
+    else selectTrack(track);
   };
 
-  const handlePrev = () => {
-    if (displayTracks.length === 0) return;
-    setCurrentIndex((prev) => {
-      if (prev < 0) return 0;
-      const prevIdx = prev - 1;
-      return prevIdx >= 0 ? prevIdx : displayTracks.length - 1;
-    });
+  const stepTrack = (direction) => {
+    const list = queueRef.current;
+    if (!list || list.length === 0) return;
+    const idx = list.findIndex((t) => playingTrack && t.id === playingTrack.id);
+    let next = idx + direction;
+    if (next >= list.length) next = 0;
+    if (next < 0) next = list.length - 1;
+    setPlayingTrack(list[next]);
   };
+
+  const handleNext = () => stepTrack(1);
+  const handlePrev = () => stepTrack(-1);
+  nextRef.current = handleNext;
 
   const handleSeek = (e) => {
-    const bar = e.currentTarget;
-    const rect = bar.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    player.seekTo(pct * player.duration);
+    const rect = e.currentTarget.getBoundingClientRect();
+    player.seekTo(((e.clientX - rect.left) / rect.width) * player.duration);
   };
 
   const handleVolumeChange = (e) => {
-    const bar = e.currentTarget;
-    const rect = bar.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
-    player.setVolume(Math.round(pct * 100));
+    const rect = e.currentTarget.getBoundingClientRect();
+    player.setVolume(Math.round(((e.clientX - rect.left) / rect.width) * 100));
   };
 
-  const currentTrack = currentIndex >= 0 ? displayTracks[currentIndex] : null;
+  const playerProps = {
+    track: playingTrack,
+    isPlaying: player.isPlaying,
+    currentTime: player.currentTime,
+    duration: player.duration,
+    volume: player.volume,
+    isMuted: player.isMuted,
+    onTogglePlay: player.togglePlay,
+    onNext: handleNext,
+    onPrev: handlePrev,
+    onSeek: handleSeek,
+    onVolumeChange: handleVolumeChange,
+    onVolumeUp: player.volumeUp,
+    onVolumeDown: player.volumeDown,
+    onToggleMute: player.toggleMute,
+  };
 
+  /* ───────── Loading / error ───────── */
   if (loading) {
     return (
       <div className="music-page">
@@ -200,15 +255,9 @@ const Music = () => {
     );
   }
 
+  /* ───────── Page ───────── */
   return (
     <>
-      {/* ═══════════════════════════════════════════════════
-          NOTE: NO <div ref={player.containerRef} /> here!
-          The YouTube container is created by the hook
-          OUTSIDE React's DOM tree. This prevents the
-          "removeChild" error when navigating between pages.
-      ═══════════════════════════════════════════════════ */}
-
       <div className="music-page">
         <div className="music-page__header">
           <div className="music-page__eyebrow">Music</div>
@@ -278,19 +327,17 @@ const Music = () => {
 
               <div className="music-top__list">
                 {topSongs.map((track, idx) => {
-                  const isCurrent = currentIndex === idx;
+                  const isCurrent = playingTrack && playingTrack.id === track.id;
                   const isPlayingThis = isCurrent && player.isPlaying;
                   return (
                     <div
                       key={track.id || idx}
                       className={`music-top__row ${isCurrent ? 'is-current' : ''}`}
-                      onClick={() => handlePlayTrack(idx)}
+                      onClick={() => handlePlayTrack(track)}
                     >
                       <div className="music-top__num">
                         {isPlayingThis ? (
-                          <div className="music-top__bars">
-                            <span /><span /><span />
-                          </div>
+                          <div className="music-top__bars"><span /><span /><span /></div>
                         ) : isCurrent ? (
                           <Icon name="pause" size={14} />
                         ) : (
@@ -303,9 +350,7 @@ const Music = () => {
                           src={track.thumbnail}
                           alt={track.title}
                           loading="lazy"
-                          onError={(e) => {
-                            e.target.src = 'https://picsum.photos/seed/top-fallback/80/80';
-                          }}
+                          onError={(e) => { e.target.src = 'https://picsum.photos/seed/top-fallback/80/80'; }}
                         />
                         <div className={`music-top__play-overlay ${isCurrent ? 'is-visible' : ''}`}>
                           <Icon name={isPlayingThis ? 'pause' : 'play'} size={14} />
@@ -315,14 +360,13 @@ const Music = () => {
                       <div className="music-top__info">
                         <span className={`music-top__track-title ${isCurrent ? 'is-active' : ''}`}>
                           {track.title}
+                          {getAudioUrl(track) && <span className="fx-badge">FX</span>}
                         </span>
                         <span className="music-top__track-artist">{track.artist}</span>
                       </div>
 
                       <span className="music-top__album">{track.album}</span>
-                      <span className="music-top__duration">
-                        {formatDuration(track.duration)}
-                      </span>
+                      <span className="music-top__duration">{formatDuration(track.duration)}</span>
                     </div>
                   );
                 })}
@@ -335,9 +379,7 @@ const Music = () => {
                 {!showAll ? (
                   <button className="music-show-more" onClick={() => setShowAll(true)}>
                     <span>Show More</span>
-                    <span className="music-show-more__count">
-                      +{remainingSongs.length} more songs
-                    </span>
+                    <span className="music-show-more__count">+{remainingSongs.length} more songs</span>
                     <Icon name="arrowRight" size={18} />
                   </button>
                 ) : (
@@ -352,37 +394,29 @@ const Music = () => {
 
                     <div className="music-grid">
                       {remainingSongs.map((track, i) => {
-                        const idx = TOP_COUNT + i;
-                        const isCurrent = currentIndex === idx;
+                        const isCurrent = playingTrack && playingTrack.id === track.id;
                         const isPlayingThis = isCurrent && player.isPlaying;
                         return (
                           <article
                             key={track.id || `remaining-${i}`}
                             className={`music-card ${isCurrent ? 'is-playing' : ''}`}
-                            onClick={() => handlePlayTrack(idx)}
+                            onClick={() => handlePlayTrack(track)}
                           >
                             <div className="music-card__image">
                               <img
                                 src={track.thumbnail}
                                 alt={track.title}
                                 loading="lazy"
-                                onError={(e) => {
-                                  e.target.src = 'https://picsum.photos/seed/grid-fallback/400/400';
-                                }}
+                                onError={(e) => { e.target.src = 'https://picsum.photos/seed/grid-fallback/400/400'; }}
                               />
                               <div className="music-card__overlay" />
                               <button
                                 className="music-card__play"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handlePlayTrack(idx);
-                                }}
+                                onClick={(e) => { e.stopPropagation(); handlePlayTrack(track); }}
                               >
                                 <Icon name={isPlayingThis ? 'pause' : 'play'} size={18} />
                               </button>
-                              <span className="music-card__duration">
-                                {formatDuration(track.duration)}
-                              </span>
+                              <span className="music-card__duration">{formatDuration(track.duration)}</span>
                               {isCurrent && (
                                 <div className="music-card__playing-badge">
                                   <Icon name="music" size={12} />
@@ -391,7 +425,10 @@ const Music = () => {
                               )}
                             </div>
                             <div className="music-card__body">
-                              <h3 className="music-card__title">{track.title}</h3>
+                              <h3 className="music-card__title">
+                                {track.title}
+                                {getAudioUrl(track) && <span className="fx-badge">FX</span>}
+                              </h3>
                               <p className="music-card__artist">{track.artist}</p>
                               <p className="music-card__album">{track.album}</p>
                             </div>
@@ -407,47 +444,29 @@ const Music = () => {
         )}
       </div>
 
-      {/* Player + Popup (only show when a track is selected) */}
-      {currentTrack && (
+      {playingTrack && (
         <MusicPlayer
-          track={currentTrack}
-          isPlaying={player.isPlaying}
-          currentTime={player.currentTime}
-          duration={player.duration}
-          volume={player.volume}
-          isMuted={player.isMuted}
-          onTogglePlay={player.togglePlay}
-          onNext={handleNext}
-          onPrev={handlePrev}
-          onSeek={handleSeek}
-          onVolumeChange={handleVolumeChange}
-          onVolumeUp={player.volumeUp}
-          onVolumeDown={player.volumeDown}
-          onToggleMute={player.toggleMute}
+          {...playerProps}
+          fxActive={isEngineTrack && engine.fx.enabled}
           onOpenPopup={() => setPopupOpen(true)}
+          onOpenFX={() => setFxOpen(true)}
         />
       )}
 
-      {currentTrack && (
-        <SongPopup
-          track={currentTrack}
-          isOpen={popupOpen}
-          onClose={() => setPopupOpen(false)}
-          isPlaying={player.isPlaying}
-          currentTime={player.currentTime}
-          duration={player.duration}
-          volume={player.volume}
-          isMuted={player.isMuted}
-          onTogglePlay={player.togglePlay}
-          onNext={handleNext}
-          onPrev={handlePrev}
-          onSeek={handleSeek}
-          onVolumeChange={handleVolumeChange}
-          onVolumeUp={player.volumeUp}
-          onVolumeDown={player.volumeDown}
-          onToggleMute={player.toggleMute}
-        />
+      {playingTrack && (
+        <SongPopup {...playerProps} isOpen={popupOpen} onClose={() => setPopupOpen(false)} />
       )}
+
+      <AudioFX
+        isOpen={fxOpen}
+        onClose={() => setFxOpen(false)}
+        fxAvailable={isEngineTrack}
+        fx={engine.fx}
+        setFx={engine.setFx}
+        setEqBand={engine.setEqBand}
+        applyPreset={engine.applyPreset}
+        resetFx={engine.resetFx}
+      />
     </>
   );
 };

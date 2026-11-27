@@ -10,6 +10,7 @@ const MusicPlayer = ({
   duration,
   volume,
   isMuted,
+  fxActive,
   onTogglePlay,
   onNext,
   onPrev,
@@ -18,7 +19,8 @@ const MusicPlayer = ({
   onVolumeUp,
   onVolumeDown,
   onToggleMute,
-  onOpenPopup,   // ── NEW: opens the SongPopup ──
+  onOpenPopup,
+  onOpenFX,
 }) => {
   if (!track) return null;
 
@@ -50,7 +52,6 @@ const MusicPlayer = ({
             <div className="mp__title" title={track.title}>{track.title}</div>
             <div className="mp__artist" title={track.artist}>{track.artist}</div>
           </div>
-          {/* Expand icon hint */}
           <div className="mp__expand-hint">
             <Icon name="arrowRight" size={14} />
           </div>
@@ -88,8 +89,16 @@ const MusicPlayer = ({
           </div>
         </div>
 
-        {/* ── RIGHT: Volume ── */}
+        {/* ── RIGHT: FX + Volume ── */}
         <div className="mp__right">
+          <button
+            className={`mp__btn mp__btn--vol mp__fx-btn ${fxActive ? 'is-active' : ''}`}
+            onClick={onOpenFX}
+            aria-label="Audio FX"
+            title="Equalizer & 3D/4D FX"
+          >
+            FX
+          </button>
           <button className="mp__btn mp__btn--vol" onClick={onVolumeDown} aria-label="Volume down">
             <Icon name="volumeLow" size={18} />
           </button>
